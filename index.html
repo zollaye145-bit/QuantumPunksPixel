@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuantumPunksPixel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+<style>
+:root{--bg:#8C84D4;--deep:#1B1830;--ink:#14122A;--pt:#F1EEFF;--pm:#B9B3E6;--field:#26224A;--acc:#C6FF24;--onacc:#14122A;--warn:#FF9B8F;--line:#3A3566;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Segoe UI',system-ui,-apple-system,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
+canvas{image-rendering:pixelated;display:block}
+.hero{display:grid;gap:20px;align-items:center;padding:12px 0}
+@media(min-width:760px){.hero{grid-template-columns:1.4fr 1fr}}
+h1{font:800 clamp(36px,8vw,68px)/1.02 'Segoe UI',system-ui,sans-serif;letter-spacing:-.035em;margin:0 0 12px}
+h2{font:800 22px 'Segoe UI',system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 10px}
+.sub{font-size:18px;max-width:34ch}
+.parade{display:flex;gap:10px;margin-top:18px}
+.parade canvas{width:clamp(40px,10vw,74px);aspect-ratio:1;border-radius:12px;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.roll{background:var(--deep);color:var(--pt);border-radius:28px;padding:18px;text-align:center}
+.roll canvas{width:min(100%,260px);aspect-ratio:1;margin:0 auto 12px;border-radius:18px}
+.card{background:var(--deep);color:var(--pt);border-radius:24px;padding:20px;margin:16px 0}
+.card .mute{color:var(--pm);font-size:14px}
+.warn{color:var(--warn)}.hide{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.stats b{display:block;font:800 clamp(20px,5vw,34px)/1.1 'Segoe UI',system-ui,sans-serif;color:var(--acc);letter-spacing:-.02em}
+.stats span{font-size:13px;color:var(--pm)}
+.bar{height:14px;background:var(--field);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .9s}
+button{font:700 15px 'Segoe UI',system-ui,sans-serif;background:var(--acc);color:var(--onacc);border:0;border-radius:12px;padding:12px 18px;cursor:pointer;margin:4px 6px 4px 0}
+button.alt{background:transparent;color:var(--pt);border:1px solid var(--pm)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:15px ui-monospace,Menlo,Consolas,monospace;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--pt);margin:4px 0}
+label{font-size:13px;color:var(--pm)}
+.phrase{font:15px/1.8 ui-monospace,Menlo,Consolas,monospace;background:var(--field);border:1px dashed var(--warn);border-radius:10px;padding:12px;word-break:break-word}
+.blur{filter:blur(7px);user-select:none}
+.addr{font:14px ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+a{color:var(--acc)}
+.mine{display:flex;flex-wrap:wrap;gap:10px}
+.mine a{text-decoration:none;color:var(--pt);font-size:13px;text-align:center}
+.mine canvas{width:84px;height:84px;border-radius:12px;margin-bottom:2px}
+.wall{overflow:hidden;margin:22px -16px;display:grid;gap:8px}
+.track{display:flex;gap:8px;width:max-content;animation:slide 50s linear infinite}
+.track.rev{animation-direction:reverse}
+.track canvas{width:72px;height:72px;border-radius:12px}
+@keyframes slide{to{transform:translateX(-50%)}}
+svg{width:100%;height:auto;display:block}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<div class="hero">
+  <div>
+    <h1>10,000 pixel punks. Priced by the crowd.</h1>
+    <p class="sub">The first 999 are free. After that, a busy mint raises the price and a quiet one brings it back down. Your wallet is made right here, in your browser.</p>
+    <div class="parade" id="parade"></div>
+  </div>
+  <div class="roll">
+    <canvas id="rollCv" aria-label="A random pixel punk"></canvas>
+    <button id="rollBtn">Roll a punk</button>
+    <p class="mute" style="margin:6px 0 0">Preview art. Final art comes from the collection’s metadata.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="stats">
+    <div><b id="stMinted">–</b><span>minted of 10,000</span></div>
+    <div><b id="stPrice">–</b><span>price now (ETH)</span></div>
+    <div><b id="stTime">–</b><span id="stTimeL">time left</span></div>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+  <p class="mute" id="state" style="margin-top:10px">Loading…</p>
+</div>
+
+<div class="wall" aria-hidden="true"><div class="track" id="t1"></div><div class="track rev" id="t2"></div></div>
+
+<div class="card">
+  <h2>Your wallet</h2>
+  <div id="unlockBox" class="hide">
+    <p>An encrypted wallet is saved on this device.</p>
+    <input id="unlockPw" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="unlockBtn">Unlock wallet</button>
+  </div>
+  <div id="startBox">
+    <button id="createBtn">Create new wallet</button>
+    <button id="restoreBtn" class="alt">I already have a phrase</button>
+    <div id="restoreBox" class="hide"><input id="restorePhrase" placeholder="Enter your 24 words" autocomplete="off" spellcheck="false"><button id="restoreGo">Restore wallet</button></div>
+  </div>
+  <div id="phraseBox" class="hide">
+    <p class="warn"><b>Write these 24 words on paper.</b> Anyone with them controls your wallet. Nobody can recover them for you.</p>
+    <div id="phrase" class="phrase blur"></div>
+    <button id="showBtn" class="alt">Show words</button>
+    <button id="copyBtn" class="alt">Copy</button>
+    <div id="quiz" class="hide"><p>Check your backup. Enter these words:</p><div id="quizFields"></div><button id="quizBtn">Confirm backup</button><p id="quizErr" class="warn"></p></div>
+  </div>
+  <div id="walletBox" class="hide">
+    <label>Deposit address (Robinhood Chain, ETH)</label>
+    <div class="addr" id="addr"></div>
+    <p style="margin-top:8px">Balance: <b id="bal">0</b> ETH <button class="alt" id="refreshBtn">Refresh</button></p>
+    <input id="savePw" type="password" placeholder="Password to save this wallet on this device (optional)" autocomplete="new-password">
+    <button class="alt" id="saveBtn">Save encrypted</button><span id="saveMsg" class="mute"></span>
+  </div>
+</div>
+
+<div class="card hide" id="s2">
+  <h2>Mint</h2>
+  <div class="grid">
+    <div><label for="qty">Quantity (max 5)</label><input id="qty" type="number" min="1" max="5" value="1"></div>
+    <div><label for="to">Send to (optional)</label><input id="to" placeholder="0x… your main wallet"></div>
+  </div>
+  <p style="margin-top:8px">Total: <b id="total">–</b> ETH <span class="mute">includes the 5% fee. Unused ETH is refunded.</span></p>
+  <button id="mintBtn">Mint</button>
+  <p id="mintMsg" class="mute"></p>
+</div>
+
+<div class="card hide" id="s3">
+  <h2>My punks</h2>
+  <div id="mine" class="mine"><span class="mute">None yet.</span></div>
+  <p class="mute" style="margin-top:14px">Move a punk to your main wallet:</p>
+  <div class="grid"><input id="tid" placeholder="Punk #"><input id="dest" placeholder="0x… destination"></div>
+  <button id="sendBtn" class="alt">Transfer</button><span id="sendMsg" class="mute"></span>
+</div>
+
+<div class="card">
+  <h2>How the price moves</h2>
+  <p class="mute">The first 999 punks are free. After that the price starts at 0.0005 ETH. The mint runs for 48 hours with a steady pace in mind. Every 150 punks ahead of that pace doubles the price. When it slows down, the price drops back, never below 0.0005 ETH.</p>
+  <div id="chart"></div>
+</div>
+
+<div class="card">
+  <h2>Keep it safe</h2>
+  <p class="mute">A wallet made in a browser is weaker than a hardware wallet. Keep small amounts here and move your punks to your main wallet after minting. Only use the official link, and never type your words on another site.</p>
+</div>
+
+</main>
+<script>
+const CFG={chainId:4663,rpc:'https://rpc.mainnet.chain.robinhood.com',contract:'0x0000000000000000000000000000000000000000',explorer:'https://robinhoodchain.blockscout.com'};
+const ABI=['function quote(uint256) view returns (uint256)','function price() view returns (uint256)','function nextId() view returns (uint256)','function start() view returns (uint256)','function duration() view returns (uint256)','function mint(address,uint256) payable','function balanceOf(address) view returns (uint256)','function tokenOfOwnerByIndex(address,uint256) view returns (uint256)','function transferFrom(address,address,uint256)'];
+const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).classList.toggle('hide',!v);
+const live=CFG.contract!=='0x0000000000000000000000000000000000000000';
+const prov=new ethers.JsonRpcProvider(CFG.rpc,CFG.chainId,{staticNetwork:true});
+const ro=live?new ethers.Contract(CFG.contract,ABI,prov):null;
+const fmt=(w,d=5)=>(+ethers.formatEther(w)).toFixed(d);
+let wallet,words=[],quizIdx=[],chain=null;
+
+/* ---------- pixel punk generator (preview art) ---------- */
+const SKIN=['#F2C9A0','#D9A066','#A9714B','#6B4226','#C9D7E8','#9BE0A8'],HAIR=['#1B1830','#5A3A1E','#E8D27A','#C6FF24','#FF6F91','#FFFFFF'],SHIRT=['#1B1830','#C6FF24','#FF6F91','#5B54A8','#F1EEFF','#2E7D6B'],BG=['#8C84D4','#6F66BE','#A39BE0','#5B54A8','#B9B3E6'];
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function drawPunk(cv,seed){
+  const r=rng((seed*2654435761>>>0)||1),pk=a=>a[Math.floor(r()*a.length)],c=cv.getContext('2d');
+  cv.width=cv.height=16;
+  const R=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)};
+  const skin=pk(SKIN),hair=pk(HAIR),shirt=pk(SHIRT),D='#14122A';
+  R(0,0,16,16,pk(BG));R(3,13,10,3,shirt);R(6,12,4,1,skin);R(4,4,8,8,skin);
+  const h=Math.floor(r()*5);
+  if(h==0)R(4,3,8,2,hair);
+  if(h==1){R(4,2,8,3,hair);R(3,4,1,3,hair);R(12,4,1,3,hair)}
+  if(h==2){R(7,0,2,5,hair)}
+  if(h==3){R(3,3,10,2,hair);R(3,5,2,6,hair);R(11,5,2,6,hair)}
+  if(r()<.3)R(4,10,8,2,hair);
+  const e=Math.floor(r()*4);
+  if(e==0){R(6,7,1,1,D);R(9,7,1,1,D)}
+  else if(e==1){R(5,7,6,2,D);R(6,7,1,1,'#fff')}
+  else if(e==2){R(5,7,2,1,'#fff');R(6,7,1,1,D);R(9,7,2,1,'#fff');R(9,7,1,1,D)}
+  else{R(5,7,2,2,D);R(9,7,2,2,D);R(5,7,1,1,'#C6FF24');R(9,7,1,1,'#C6FF24')}
+  R(7,10,2,1,r()<.3?'#B3261E':D);
+  if(r()<.2)R(12,8,1,2,'#C6FF24');
+}
+function mk(seed){const c=document.createElement('canvas');drawPunk(c,seed);return c}
+for(let i=0;i<7;i++){const c=mk(100+i*37);c.style.animationDelay=(i*.25)+'s';$('parade').appendChild(c)}
+let rs=7;const roll=()=>{rs=Math.floor(Math.random()*99999);drawPunk($('rollCv'),rs)};roll();$('rollBtn').onclick=roll;
+[['t1',0],['t2',500]].forEach(([id,o])=>{const t=$(id);for(let k=0;k<2;k++)for(let i=0;i<30;i++)t.appendChild(mk(o+i*13+1))});
+
+/* ---------- price curve ---------- */
+function mult(d){if(d<=0)return 1;const s=Math.min(Math.floor(d/150),8),p=Math.pow(2,s);return p+p*(d%150)/150}
+function chartSvg(mark){
+  const W=600,H=230,X=d=>40+(d+800)/1600*(W-60),Y=m=>20+(5-Math.log2(m))/6*(H-60);
+  let pts='';for(let d=-800;d<=800;d+=10)pts+=(pts?' L':'M')+X(d).toFixed(1)+' '+Y(Math.max(mult(d),.0625)).toFixed(1);
+  let g='';[[1,'1×'],[2,'2×'],[4,'4×'],[8,'8×'],[16,'16×']].forEach(([m,l])=>{g+='<line x1="40" x2="'+(W-20)+'" y1="'+Y(m)+'" y2="'+Y(m)+'" stroke="#3A3566"/><text x="34" y="'+(Y(m)+4)+'" text-anchor="end" fill="#B9B3E6" font-size="12">'+l+'</text>'});
+  let mk='';if(mark!=null){const d=Math.max(-800,Math.min(800,mark));mk='<circle cx="'+X(d)+'" cy="'+Y(Math.max(mult(d),.0625))+'" r="8" fill="#C6FF24" stroke="#1B1830" stroke-width="3"/>'}
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Price multiplier against punks ahead or behind pace">'+g+'<line x1="'+X(0)+'" x2="'+X(0)+'" y1="20" y2="'+(H-40)+'" stroke="#B9B3E6" stroke-dasharray="4 4"/><path d="'+pts+'" fill="none" stroke="#C6FF24" stroke-width="3"/>'+mk+'<text x="'+X(-800)+'" y="'+(H-12)+'" fill="#B9B3E6" font-size="12">behind pace</text><text x="'+X(800)+'" y="'+(H-12)+'" text-anchor="end" fill="#B9B3E6" font-size="12">800 ahead of pace</text></svg>'}
+$('chart').innerHTML=chartSvg(null);
+
+/* ---------- live stats ---------- */
+const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':h+'h '+m+'m'};
+async function stats(){
+  if(!live){$('state').textContent='Preview mode: the contract address is not set in this version of the page.';$('stMinted').textContent='–';$('stPrice').textContent='–';$('stTime').textContent='–';$('mintBtn').disabled=true;return}
+  try{
+    const [n,p,st,du]=await Promise.all([ro.nextId(),ro.price(),ro.start(),ro.duration()]);
+    const now=Math.floor(Date.now()/1000),el=Math.min(Math.max(now-Number(st),0),Number(du)),exp=Math.floor(9001*el/Number(du)),eff=Math.max(Number(n)-999,0);
+    chain={n:Number(n),st:Number(st),end:Number(st)+Number(du)};
+    $('stMinted').textContent=n;$('stPrice').textContent=Number(n)<999?'FREE':fmt(p,4);$('barFill').style.width=(Number(n)/100)+'%';
+    $('stTimeL').textContent=now<chain.st?'until it opens':'time left';
+    $('stTime').textContent=now<chain.st?hms(chain.st-now):now>chain.end?'closed':hms(chain.end-now);
+    $('state').textContent=Number(n)<999?(999-Number(n))+' free punks left. After that the price starts at 0.0005 ETH.':eff>exp?(eff-exp)+' punks ahead of pace, so the price is above 0.0005 ETH.':'On pace or slower, so the price is at its starting level of 0.0005 ETH.';
+    $('chart').innerHTML=chartSvg(eff-exp);
+  }catch(e){$('state').textContent='Could not read the mint. Try again in a moment.'}
+}
+stats();setInterval(stats,20000);
+
+/* ---------- wallet ---------- */
+try{if(localStorage.getItem('ks'))show('unlockBox')}catch(e){}
+$('createBtn').onclick=()=>{
+  const m=ethers.Mnemonic.fromEntropy(ethers.randomBytes(32));
+  wallet=ethers.HDNodeWallet.fromMnemonic(m).connect(prov);words=m.phrase.split(' ');
+  $('phrase').textContent=words.map((w,i)=>(i+1)+'. '+w).join('   ');
+  show('startBox',false);show('phraseBox');show('quiz');
+  const set=new Set();while(set.size<3)set.add(Math.floor(Math.random()*24));
+  quizIdx=[...set].sort((a,b)=>a-b);
+  $('quizFields').innerHTML=quizIdx.map(i=>'<input data-i="'+i+'" placeholder="Word #'+(i+1)+'" autocomplete="off" spellcheck="false">').join('');
+};
+$('showBtn').onclick=()=>{const b=$('phrase').classList.toggle('blur');$('showBtn').textContent=b?'Show words':'Hide words'};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(words.join(' '));$('copyBtn').textContent='Copied. Clear your clipboard after pasting.'}catch(e){$('copyBtn').textContent='Copy failed'}};
+$('quizBtn').onclick=()=>{
+  const ok=[...document.querySelectorAll('#quizFields input')].every(el=>el.value.trim().toLowerCase()===words[+el.dataset.i]);
+  if(!ok){$('quizErr').textContent='One or more words do not match. Check your paper backup.';return}
+  $('phrase').textContent='';words=[];show('phraseBox',false);ready();
+};
+$('restoreBtn').onclick=()=>show('restoreBox');
+$('restoreGo').onclick=()=>{
+  try{wallet=ethers.HDNodeWallet.fromPhrase($('restorePhrase').value.trim().toLowerCase().replace(/\s+/g,' ')).connect(prov);$('restorePhrase').value='';show('startBox',false);ready()}
+  catch(e){alert('This phrase is not valid. Check the 24 words.')}
+};
+$('unlockBtn').onclick=async()=>{
+  try{wallet=(await ethers.Wallet.fromEncryptedJson(localStorage.getItem('ks'),$('unlockPw').value)).connect(prov);$('unlockPw').value='';show('unlockBox',false);show('startBox',false);ready()}
+  catch(e){alert('Wrong password.')}
+};
+$('saveBtn').onclick=async()=>{
+  const pw=$('savePw').value;if(pw.length<8){$('saveMsg').textContent=' Use at least 8 characters.';return}
+  $('saveMsg').textContent=' Encrypting…';
+  try{localStorage.setItem('ks',await wallet.encrypt(pw));$('savePw').value='';$('saveMsg').textContent=' Saved on this device.'}catch(e){$('saveMsg').textContent=' Could not save.'}
+};
+function ready(){$('addr').textContent=wallet.address;show('walletBox');show('s2');show('s3');refresh()}
+$('refreshBtn').onclick=()=>refresh();
+async function refresh(){
+  try{$('bal').textContent=fmt(await prov.getBalance(wallet.address))}catch(e){}
+  if(!live)return;
+  try{
+    const q=BigInt(Math.max(1,Math.min(5,+$('qty').value||1)));
+    $('total').textContent=fmt(await ro.quote(q));
+    const b=await ro.balanceOf(wallet.address);const box=$('mine');box.innerHTML='';
+    for(let i=0;i<b;i++){const id=await ro.tokenOfOwnerByIndex(wallet.address,i),a=document.createElement('a');
+      a.href=CFG.explorer+'/token/'+CFG.contract+'/instance/'+id;a.target='_blank';a.rel='noopener';
+      a.appendChild(mk(Number(id)));a.appendChild(document.createTextNode('#'+id));box.appendChild(a)}
+    if(!b)box.innerHTML='<span class="mute">None yet.</span>';
+  }catch(e){}
+}
+$('qty').oninput=()=>refresh();
+$('mintBtn').onclick=async()=>{
+  const qty=BigInt(Math.max(1,Math.min(5,+$('qty').value||1)));
+  const to=$('to').value.trim()||wallet.address;
+  if(!ethers.isAddress(to)){$('mintMsg').textContent='The destination address is not valid.';return}
+  $('mintBtn').disabled=true;$('mintMsg').textContent='Waiting for confirmation…';
+  try{
+    const c=new ethers.Contract(CFG.contract,ABI,wallet),total=await c.quote(qty);
+    const tx=await c.mint(to,qty,{value:total*103n/100n});await tx.wait();
+    $('mintMsg').innerHTML='Minted. <a href="'+CFG.explorer+'/tx/'+tx.hash+'" target="_blank" rel="noopener">View transaction</a>';
+  }catch(e){$('mintMsg').textContent='Mint failed: '+(e.shortMessage||'check your balance and try again.')}
+  $('mintBtn').disabled=!live;refresh();stats();
+};
+$('sendBtn').onclick=async()=>{
+  const d=$('dest').value.trim();if(!ethers.isAddress(d)||!$('tid').value){$('sendMsg').textContent=' Enter a punk number and a valid address.';return}
+  try{const c=new ethers.Contract(CFG.contract,ABI,wallet);$('sendMsg').textContent=' Sending…';await(await c.transferFrom(wallet.address,d,$('tid').value)).wait();$('sendMsg').textContent=' Transferred.';refresh()}
+  catch(e){$('sendMsg').textContent=' Failed: '+(e.shortMessage||'try again.')}
+};
+</script>
+</body>
+</html>

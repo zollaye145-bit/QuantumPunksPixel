@@ -1,0 +1,12 @@
+﻿{
+  "name": "quantum-punks-pixel",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.0",
+    "hardhat": "^2.22.0"
+  },
+  "dependencies": { "@openzeppelin/contracts": "^5.0.2" }
+}
