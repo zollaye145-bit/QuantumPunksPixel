@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -67,18 +67,18 @@ svg{width:100%;height:auto;display:block}
   <div class="roll">
     <canvas id="rollCv" aria-label="A random pixel punk"></canvas>
     <button id="rollBtn">Roll a punk</button>
-    <p class="mute" style="margin:6px 0 0">Preview art. Final art comes from the collection’s metadata.</p>
+    <p class="mute" style="margin:6px 0 0">Preview art. Final art comes from the collectionâ€™s metadata.</p>
   </div>
 </div>
 
 <div class="card">
   <div class="stats">
-    <div><b id="stMinted">–</b><span>minted of 10,000</span></div>
-    <div><b id="stPrice">–</b><span>price now (ETH)</span></div>
-    <div><b id="stTime">–</b><span id="stTimeL">time left</span></div>
+    <div><b id="stMinted">â€“</b><span>minted of 10,000</span></div>
+    <div><b id="stPrice">â€“</b><span>price now (ETH)</span></div>
+    <div><b id="stTime">â€“</b><span id="stTimeL">time left</span></div>
   </div>
   <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
-  <p class="mute" id="state" style="margin-top:10px">Loading…</p>
+  <p class="mute" id="state" style="margin-top:10px">Loadingâ€¦</p>
 </div>
 
 <div class="wall" aria-hidden="true"><div class="track" id="t1"></div><div class="track rev" id="t2"></div></div>
@@ -115,9 +115,9 @@ svg{width:100%;height:auto;display:block}
   <h2>Mint</h2>
   <div class="grid">
     <div><label for="qty">Quantity (max 5)</label><input id="qty" type="number" min="1" max="5" value="1"></div>
-    <div><label for="to">Send to (optional)</label><input id="to" placeholder="0x… your main wallet"></div>
+    <div><label for="to">Send to (optional)</label><input id="to" placeholder="0xâ€¦ your main wallet"></div>
   </div>
-  <p style="margin-top:8px">Total: <b id="total">–</b> ETH <span class="mute">includes the 5% fee. Unused ETH is refunded.</span></p>
+  <p style="margin-top:8px">Total: <b id="total">â€“</b> ETH <span class="mute">includes the 5% fee. Unused ETH is refunded.</span></p>
   <button id="mintBtn">Mint</button>
   <p id="mintMsg" class="mute"></p>
 </div>
@@ -126,7 +126,7 @@ svg{width:100%;height:auto;display:block}
   <h2>My punks</h2>
   <div id="mine" class="mine"><span class="mute">None yet.</span></div>
   <p class="mute" style="margin-top:14px">Move a punk to your main wallet:</p>
-  <div class="grid"><input id="tid" placeholder="Punk #"><input id="dest" placeholder="0x… destination"></div>
+  <div class="grid"><input id="tid" placeholder="Punk #"><input id="dest" placeholder="0xâ€¦ destination"></div>
   <button id="sendBtn" class="alt">Transfer</button><span id="sendMsg" class="mute"></span>
 </div>
 
@@ -143,7 +143,7 @@ svg{width:100%;height:auto;display:block}
 
 </main>
 <script>
-const CFG={chainId:4663,rpc:'https://rpc.mainnet.chain.robinhood.com',contract:'0x0000000000000000000000000000000000000000',explorer:'https://robinhoodchain.blockscout.com'};
+const CFG={chainId:4663,rpc:'https://rpc.mainnet.chain.robinhood.com',contract:'0x4EDaBd375B75050F202e63f53693c1D4Dedbc9e1',explorer:'https://robinhoodchain.blockscout.com'};
 const ABI=['function quote(uint256) view returns (uint256)','function price() view returns (uint256)','function nextId() view returns (uint256)','function start() view returns (uint256)','function duration() view returns (uint256)','function mint(address,uint256) payable','function balanceOf(address) view returns (uint256)','function tokenOfOwnerByIndex(address,uint256) view returns (uint256)','function transferFrom(address,address,uint256)'];
 const $=id=>document.getElementById(id),show=(id,v=true)=>$(id).classList.toggle('hide',!v);
 const live=CFG.contract!=='0x0000000000000000000000000000000000000000';
@@ -185,7 +185,7 @@ function mult(d){if(d<=0)return 1;const s=Math.min(Math.floor(d/150),8),p=Math.p
 function chartSvg(mark){
   const W=600,H=230,X=d=>40+(d+800)/1600*(W-60),Y=m=>20+(5-Math.log2(m))/6*(H-60);
   let pts='';for(let d=-800;d<=800;d+=10)pts+=(pts?' L':'M')+X(d).toFixed(1)+' '+Y(Math.max(mult(d),.0625)).toFixed(1);
-  let g='';[[1,'1×'],[2,'2×'],[4,'4×'],[8,'8×'],[16,'16×']].forEach(([m,l])=>{g+='<line x1="40" x2="'+(W-20)+'" y1="'+Y(m)+'" y2="'+Y(m)+'" stroke="#3A3566"/><text x="34" y="'+(Y(m)+4)+'" text-anchor="end" fill="#B9B3E6" font-size="12">'+l+'</text>'});
+  let g='';[[1,'1Ã—'],[2,'2Ã—'],[4,'4Ã—'],[8,'8Ã—'],[16,'16Ã—']].forEach(([m,l])=>{g+='<line x1="40" x2="'+(W-20)+'" y1="'+Y(m)+'" y2="'+Y(m)+'" stroke="#3A3566"/><text x="34" y="'+(Y(m)+4)+'" text-anchor="end" fill="#B9B3E6" font-size="12">'+l+'</text>'});
   let mk='';if(mark!=null){const d=Math.max(-800,Math.min(800,mark));mk='<circle cx="'+X(d)+'" cy="'+Y(Math.max(mult(d),.0625))+'" r="8" fill="#C6FF24" stroke="#1B1830" stroke-width="3"/>'}
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Price multiplier against punks ahead or behind pace">'+g+'<line x1="'+X(0)+'" x2="'+X(0)+'" y1="20" y2="'+(H-40)+'" stroke="#B9B3E6" stroke-dasharray="4 4"/><path d="'+pts+'" fill="none" stroke="#C6FF24" stroke-width="3"/>'+mk+'<text x="'+X(-800)+'" y="'+(H-12)+'" fill="#B9B3E6" font-size="12">behind pace</text><text x="'+X(800)+'" y="'+(H-12)+'" text-anchor="end" fill="#B9B3E6" font-size="12">800 ahead of pace</text></svg>'}
 $('chart').innerHTML=chartSvg(null);
@@ -193,7 +193,7 @@ $('chart').innerHTML=chartSvg(null);
 /* ---------- live stats ---------- */
 const hms=s=>{s=Math.max(0,s|0);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':h+'h '+m+'m'};
 async function stats(){
-  if(!live){$('state').textContent='Preview mode: the contract address is not set in this version of the page.';$('stMinted').textContent='–';$('stPrice').textContent='–';$('stTime').textContent='–';$('mintBtn').disabled=true;return}
+  if(!live){$('state').textContent='Preview mode: the contract address is not set in this version of the page.';$('stMinted').textContent='â€“';$('stPrice').textContent='â€“';$('stTime').textContent='â€“';$('mintBtn').disabled=true;return}
   try{
     const [n,p,st,du]=await Promise.all([ro.nextId(),ro.price(),ro.start(),ro.duration()]);
     const now=Math.floor(Date.now()/1000),el=Math.min(Math.max(now-Number(st),0),Number(du)),exp=Math.floor(9001*el/Number(du)),eff=Math.max(Number(n)-999,0);
@@ -236,7 +236,7 @@ $('unlockBtn').onclick=async()=>{
 };
 $('saveBtn').onclick=async()=>{
   const pw=$('savePw').value;if(pw.length<8){$('saveMsg').textContent=' Use at least 8 characters.';return}
-  $('saveMsg').textContent=' Encrypting…';
+  $('saveMsg').textContent=' Encryptingâ€¦';
   try{localStorage.setItem('ks',await wallet.encrypt(pw));$('savePw').value='';$('saveMsg').textContent=' Saved on this device.'}catch(e){$('saveMsg').textContent=' Could not save.'}
 };
 function ready(){$('addr').textContent=wallet.address;show('walletBox');show('s2');show('s3');refresh()}
@@ -259,7 +259,7 @@ $('mintBtn').onclick=async()=>{
   const qty=BigInt(Math.max(1,Math.min(5,+$('qty').value||1)));
   const to=$('to').value.trim()||wallet.address;
   if(!ethers.isAddress(to)){$('mintMsg').textContent='The destination address is not valid.';return}
-  $('mintBtn').disabled=true;$('mintMsg').textContent='Waiting for confirmation…';
+  $('mintBtn').disabled=true;$('mintMsg').textContent='Waiting for confirmationâ€¦';
   try{
     const c=new ethers.Contract(CFG.contract,ABI,wallet),total=await c.quote(qty);
     const tx=await c.mint(to,qty,{value:total*103n/100n});await tx.wait();
@@ -269,9 +269,10 @@ $('mintBtn').onclick=async()=>{
 };
 $('sendBtn').onclick=async()=>{
   const d=$('dest').value.trim();if(!ethers.isAddress(d)||!$('tid').value){$('sendMsg').textContent=' Enter a punk number and a valid address.';return}
-  try{const c=new ethers.Contract(CFG.contract,ABI,wallet);$('sendMsg').textContent=' Sending…';await(await c.transferFrom(wallet.address,d,$('tid').value)).wait();$('sendMsg').textContent=' Transferred.';refresh()}
+  try{const c=new ethers.Contract(CFG.contract,ABI,wallet);$('sendMsg').textContent=' Sendingâ€¦';await(await c.transferFrom(wallet.address,d,$('tid').value)).wait();$('sendMsg').textContent=' Transferred.';refresh()}
   catch(e){$('sendMsg').textContent=' Failed: '+(e.shortMessage||'try again.')}
 };
 </script>
 </body>
 </html>
+
